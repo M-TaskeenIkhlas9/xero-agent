@@ -46,11 +46,7 @@ export class SupabaseTokenStore implements TokenStore {
   ) {}
 
   private headers() {
-    return {
-      apikey: this.serviceKey,
-      Authorization: `Bearer ${this.serviceKey}`,
-      "Content-Type": "application/json",
-    };
+    return { ...supabaseHeaders(this.serviceKey), "Content-Type": "application/json" };
   }
 
   async load(): Promise<XeroTokens | null> {
@@ -70,6 +66,14 @@ export class SupabaseTokenStore implements TokenStore {
     });
     if (!res.ok) throw new Error(`Supabase save failed: ${res.status} ${await res.text()}`);
   }
+}
+
+/**
+ * Legacy service_role keys are JWTs and go in both headers. The newer
+ * sb_secret_ keys are not JWTs and go in the apikey header only.
+ */
+export function supabaseHeaders(key: string): Record<string, string> {
+  return key.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
 }
 
 export function tokenStoreFromEnv(): TokenStore {

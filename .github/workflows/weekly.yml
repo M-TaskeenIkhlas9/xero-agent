@@ -5,6 +5,12 @@ on:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch: {} # "Run workflow" button for a manual run
 
+# Never two runs at once: each renews the Xero login, and the second would
+# hold a login the first has already replaced.
+concurrency:
+  group: xero-watch
+  cancel-in-progress: false
+
 jobs:
   watch:
     runs-on: ubuntu-latest

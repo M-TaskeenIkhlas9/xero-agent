@@ -4,6 +4,8 @@
   "description": "Weekly AI watch team for every client Xero file",
   "scripts": {
     "connect": "tsx src/connect.ts",
+    "doctor": "tsx src/doctor.ts",
+    "github-secrets": "tsx src/github-secrets.ts",
     "weekly": "tsx src/run.ts",
     "demo": "tsx src/run.ts --demo --no-email",
     "test": "vitest run",

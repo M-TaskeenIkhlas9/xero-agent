@@ -47,19 +47,22 @@ Open the link, log in with the Xero user that has access to your clients, and **
 
 To try Xero's free Demo Company first, tick only that.
 
-### 4. First real run
+### 4. Check the setup, then do a first real run
 ```bash
+npm run doctor                 # checks Xero, Claude, Supabase, email and GitHub; says what to fix
 npm run weekly -- --no-email
 ```
 Open `reports/<date>.html`. Run alongside your manual checks for a week or two and tune the thresholds in `src/config.ts`.
 
 ### 5. Run it every Monday automatically (free)
-1. **Supabase** (free): create a project and run `supabase/schema.sql` in the SQL editor. Add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (Settings, then API, then the service_role key) to `.env`. Run `npm run connect` again so the tokens are saved there.
+1. **Supabase** (free): create a project and run `supabase/schema.sql` in the SQL editor. Add `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` to `.env`. The key must be the **secret** key (`sb_secret_…`, or the legacy `service_role` key), not the publishable/anon one: Project Settings, then API Keys. Run `npm run connect` again so the tokens are saved there.
 2. **Resend** (free): verify your sending domain, create an API key, and set `RESEND_API_KEY`, `REPORT_FROM` and `REPORT_TO`.
-3. Push this folder to a **private** GitHub repo. Under Settings, then Secrets and variables, then Actions, add:
-   - Secrets: `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `RESEND_API_KEY`
-   - Variables: `REPORT_FROM`, `REPORT_TO` (optional: `CLAUDE_MODEL`, `XERO_EXCLUDE`, `XERO_PAYROLL`)
-4. Under Actions, open **Weekly Xero watch** and click **Run workflow** once to test it. After that it runs every Monday at 06:00 UTC.
+3. Push this folder to a **private** GitHub repo (a public one would let anyone download the weekly client reports). Then copy your `.env` into the repo's Actions settings in one go:
+   ```bash
+   npm run github-secrets
+   ```
+   That sets the secrets (`XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `RESEND_API_KEY`) and the variables (`REPORT_FROM`, `REPORT_TO`, and `CLAUDE_MODEL`, `XERO_EXCLUDE`, `XERO_PAYROLL` if set). It copies nothing until every required value is filled in. To do it by hand instead: Settings, then Secrets and variables, then Actions.
+4. Run `npm run doctor` once more: every line should be ✔. Then under Actions, open **Weekly Xero watch** and click **Run workflow** once to test it. After that it runs every Monday at 06:00 UTC. Only one run happens at a time, so a manual run can't clash with the Monday one.
 
 ## Commands
 
@@ -67,6 +70,8 @@ Open `reports/<date>.html`. Run alongside your manual checks for a week or two a
 |---|---|
 | `npm run demo` | Report from made-up data, no Xero or AI needed |
 | `npm run connect` | Log in to Xero and choose client organisations |
+| `npm run doctor` | Check every part of the setup and say what to fix |
+| `npm run github-secrets` | Copy `.env` into the GitHub repo's Actions secrets and variables |
 | `npm run weekly` | Real run: check all clients, AI review, email the report |
 | `npm run weekly -- --no-email --no-ai` | Rules only, no email |
 | `npm run weekly -- --only=bakery` | Only clients whose name contains "bakery" |
@@ -99,6 +104,9 @@ Set `CLAUDE_MODEL=claude-haiku-5-5` for the cheapest AI. Opus judges VAT more ca
 src/
   run.ts             weekly entry point
   connect.ts         one-time Xero login
+  doctor.ts          setup checker
+  github-secrets.ts  copies .env to GitHub Actions
+  setup.ts           rules both of those share
   config.ts          all thresholds
   xero/auth.ts       OAuth, granular read-only scopes
   xero/api.ts        Xero API calls, turned into one ClientData per client
